@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Faithful and the Traitors</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f4f4f4;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    #game-board {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    #game-board > div {
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      margin: 5px 0;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 8px 12px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    select {
+      padding: 6px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>The Faithful and the Traitors</h1>
+
+  <div id="game-board">
+    <div id="round-table">
+      <h2>🪑 Round Table</h2>
+      <ul id="players"></ul>
+    </div>
+
+    <div id="night-phase">
+      <h2>🌙 Traitor’s Lair</h2>
+      <button onclick="nightPhase()">Murder Tonight</button>
+      <p id="night-result"></p>
+    </div>
+
+    <div id="day-phase">
+      <h2>☀️ Judgment Hall</h2>
+      <select id="vote-select"></select>
+      <button onclick="dayPhase()">Banish Player</button>
+      <p id="day-result"></p>
+    </div>
+
+    <div id="shield-zone">
+      <h2>🛡 Shield of Protection</h2>
+      <p id="shield-holder">None</p>
+    </div>
+
+    <div id="round-tracker">
+      <h2>📅 Round Tracker</h2>
+      <p id="round-count">Day 1</p>
+    </div>
+  </div>
+
+  <script>
+    const ROLES = {
+      FAITHFUL: 'Faithful',
+      TRAITOR: 'Traitor'
+    };
+
+    let players = [];
+    let dayCount = 1;
+
+    function assignRoles(names) {
+      const shuffled = names.sort(() => 0.5 - Math.random());
+      const roles = [
+        ...Array(3).fill(ROLES.TRAITOR),
+        ...Array(16).fill(ROLES.FAITHFUL)
+      ];
+      players = shuffled.map((name, i) => ({
+        name,
+        role: roles[i],
+        isAlive: true,
+        hasShield: false
+      }));
+      renderPlayers();
+      updateVoteOptions();
+      assignShield();
+    }
+
+    function renderPlayers() {
+      const list = document.getElementById('players');
+      list.innerHTML = '';
+      players.forEach(p => {
+        const li = document.createElement('li');
+        li.textContent = `${p.name} (${p.isAlive ? 'Alive' : 'Out'})`;
+        list.appendChild(li);
+      });
+    }
+
+    function updateVoteOptions() {
+      const select = document.getElementById('vote-select');
+      select.innerHTML = '';
+      const alive = players.filter(p => p.isAlive);
+      if (alive.length <= 1) {
+        const option = document.createElement('option');
+        option.textContent = "No one to vote for";
+        select.appendChild(option);
+        return;
+      }
+      alive.forEach(p => {
+        const option = document.createElement('option');
+        option.value = p.name;
+        option.textContent = p.name;
+        select.appendChild(option);
+      });
+    }
+
+    function assignShield() {
+      const faithful = players.filter(p => p.role === ROLES.FAITHFUL && p.isAlive);
+      faithful.forEach(p => p.hasShield = false);
+      if (faithful.length > 0) {
+        const chosen = faithful[Math.floor(Math.random() * faithful.length)];
+        chosen.hasShield = true;
+        document.getElementById('shield-holder').textContent = chosen.name;
+      } else {
+        document.getElementById('shield-holder').textContent = "None";
+      }
+    }
+
+    function nightPhase() {
+      const faithful = players.filter(p => p.role === ROLES.FAITHFUL && p.isAlive && !p.hasShield);
+      if (faithful.length === 0) {
+        document.getElementById('night-result').textContent = "No valid victim tonight.";
+        return;
+      }
+      const victim = faithful[Math.floor(Math.random() * faithful.length)];
+      victim.isAlive = false;
+      document.getElementById('night-result').textContent = `${victim.name} was murdered.`;
+      renderPlayers();
+      updateVoteOptions();
+    }
+
+    function dayPhase() {
+      const voteName = document.getElementById('vote-select').value;
+      const votedPlayer = players.find(p => p.name === voteName && p.isAlive);
+      if (!votedPlayer) {
+        document.getElementById('day-result').textContent = "No valid vote.";
+        return;
+      }
+      votedPlayer.isAlive = false;
+      document.getElementById('day-result').textContent = `${votedPlayer.name} was banished. Role: ${votedPlayer.role}`;
+      renderPlayers();
+      updateVoteOptions();
+      dayCount++;
+      document.getElementById('round-count').textContent = `Day ${dayCount}`;
+      assignShield();
+      checkWinCondition();
+    }
+
+    function checkWinCondition() {
+      const traitors = players.filter(p => p.role === ROLES.TRAITOR && p.isAlive).length;
+      const faithful = players.filter(p => p.role === ROLES.FAITHFUL && p.isAlive).length;
+      if (traitors === 0) {
+        alert('🎉 Faithful win!');
+      } else if (traitors >= faithful) {
+        alert('😈 Traitors win!');
+      }
+    }
+
+    // Start game
+    assignRoles([
+      'Alice', 'Bob', 'Charlie', 'Diana', 'Eli', 'Faye', 'George', 'Hannah',
+      'Ian', 'Jade', 'Kyle', 'Luna', 'Mason', 'Nina', 'Oscar', 'Penny',
+      'Quinn', 'Riley', 'Sam'
+    ]);
+  </script>
+</body>
+</html>
